@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Diff</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap">
+    <style>
+        :root {
+            --bg-color: #f5f5f5;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #cccccc;
+            --added-bg: rgba(40, 167, 69, 0.25);
+            --added-color: #1e7e34;
+            --removed-bg: rgba(215, 58, 73, 0.2);
+            --removed-color: #b21f2d;
+            --main-font: 'JetBrains Mono', monospace;
+        }
+        body.dark-mode {
+            --bg-color: #1e1e1e;
+            --container-bg: #2d2d2d;
+            --text-color: #d4d4d4;
+            --border-color: #444444;
+            --added-bg: rgba(63, 185, 80, 0.3);
+            --added-color: #85e89d;
+            --removed-bg: rgba(248, 81, 73, 0.3);
+            --removed-color: #f97583;
+        }
+        body { font-family: var(--main-font); margin: 0; padding: 20px; background: var(--bg-color); color: var(--text-color); transition: background 0.3s; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .theme-switch-wrapper { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: bold; }
+        .toolbar { display: flex; gap: 15px; margin-bottom: 15px; align-items: center; }
+        select { font-family: var(--main-font); padding: 5px 10px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--container-bg); color: var(--text-color); }
+        .diff-container { display: flex; height: calc(100vh - 160px); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: var(--container-bg); }
+        .pane { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; }
+        .pane:first-child { border-right: 1px solid var(--border-color); }
+        .pane-header { padding: 6px 12px; font-size: 11px; font-weight: bold; background: var(--bg-color); border-bottom: 1px solid var(--border-color); letter-spacing: 1px; }
+        .editor-wrapper { position: relative; flex: 1; overflow: hidden; }
+        textarea, .display-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            margin: 0; padding: 15px; box-sizing: border-box;
+            font-family: var(--main-font); font-size: 14px; line-height: 1.7;
+            white-space: pre-wrap; word-wrap: break-word; border: none; outline: none;
+            overflow-y: scroll;
+        }
+        textarea {
+            background: transparent; color: transparent; caret-color: var(--text-color);
+            z-index: 2; resize: none;
+        }
+        .display-layer { background: var(--container-bg); color: var(--text-color); z-index: 1; pointer-events: none; }
+        .added { background-color: var(--added-bg); color: var(--added-color); border-radius: 2px; }
+        .removed { background-color: var(--removed-bg); color: var(--removed-color); text-decoration: line-through; border-radius: 2px; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 22px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #2196F3; }
+        input:checked + .slider:before { transform: translateX(22px); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2 style="margin:0; font-size: 1.4rem;">Diff</h2>
+        <div class="theme-switch-wrapper">
+            <span>Dark Mode</span>
+            <label class="switch">
+                <input type="checkbox" id="themeToggle">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <select id="diffMode" onchange="compare()">
+            <option value="word">Word Mode</option>
+            <option value="char">Char Mode</option>
+            <option value="line">Line Mode</option>
+        </select>
+    </div>
+
+    <div class="diff-container">
+        <div class="pane">
+            <div class="pane-header">BEFORE</div>
+            <div class="editor-wrapper">
+                <div id="displayA" class="display-layer"></div>
+                <textarea id="textA" spellcheck="false" oninput="compare()" onscroll="doSyncScroll(this)"></textarea>
+            </div>
+        </div>
+        <div class="pane">
+            <div class="pane-header">AFTER</div>
+            <div class="editor-wrapper">
+                <div id="displayB" class="display-layer"></div>
+                <textarea id="textB" spellcheck="false" oninput="compare()" onscroll="doSyncScroll(this)"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const textA = document.getElementById('textA');
+        const textB = document.getElementById('textB');
+        const displayA = document.getElementById('displayA');
+        const displayB = document.getElementById('displayB');
+        const themeToggle = document.getElementById('themeToggle');
+
+        function doSyncScroll(source) {
+            const target = (source === textA) ? textB : textA;
+            target.scrollTop = source.scrollTop;
+            target.scrollLeft = source.scrollLeft;
+            displayA.scrollTop = textA.scrollTop;
+            displayB.scrollTop = textB.scrollTop;
+        }
+
+        function compare() {
+            const mode = document.getElementById('diffMode').value;
+            const valA = textA.value;
+            const valB = textB.value;
+
+            let aArr, bArr;
+            if (mode === 'char') { aArr = [...valA]; bArr = [...valB]; }
+            else if (mode === 'line') { aArr = valA.split(/(\n)/); bArr = valB.split(/(\n)/); }
+            else { aArr = valA.split(/(\s+)/); bArr = valB.split(/(\s+)/); }
+
+            const diff = myDiff(aArr, bArr);
+            
+            displayA.innerHTML = '';
+            displayB.innerHTML = '';
+
+            diff.forEach(part => {
+                if (part.type === 'removed') {
+                    const span = document.createElement('span');
+                    span.className = 'removed';
+                    span.textContent = part.value;
+                    displayA.appendChild(span);
+                } else if (part.type === 'added') {
+                    const span = document.createElement('span');
+                    span.className = 'added';
+                    span.textContent = part.value;
+                    displayB.appendChild(span);
+                } else {
+                    displayA.appendChild(document.createTextNode(part.value));
+                    displayB.appendChild(document.createTextNode(part.value));
+                }
+            });
+        }
+
+        function myDiff(oldArr, newArr) {
+            let res = [];
+            let i = 0, j = 0;
+            while (i < oldArr.length && j < newArr.length) {
+                if (oldArr[i] === newArr[j]) {
+                    res.push({ value: oldArr[i], type: 'common' });
+                    i++; j++;
+                } else if (newArr.indexOf(oldArr[i], j) === -1) {
+                    res.push({ value: oldArr[i], type: 'removed' });
+                    i++;
+                } else {
+                    res.push({ value: newArr[j], type: 'added' });
+                    j++;
+                }
+            }
+            while (i < oldArr.length) res.push({ value: oldArr[i++], type: 'removed' });
+            while (j < newArr.length) res.push({ value: newArr[j++], type: 'added' });
+            return res;
+        }
+
+        themeToggle.addEventListener('change', () => {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+        });
+
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+            document.body.classList.add('dark-mode');
+            themeToggle.checked = true;
+        }
+    </script>
+</body>
+</html>
