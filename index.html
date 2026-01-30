@@ -229,6 +229,36 @@
             Result: <span id="datasize_result" class="result-span"></span>
         </div>
     </div>
+    <hr>
+
+    <h1>Regex Checker</h1>
+    <div style="margin-bottom:20px;">
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center;">
+            <span style="font-size: 1.2rem; font-weight: bold; opacity: 0.5;">/</span>
+            <input type="text" id="regexInput" placeholder="Pattern (e.g. [a-z]+)" style="flex: 1;">
+            <span style="font-size: 1.2rem; font-weight: bold; opacity: 0.5;">/</span>
+            <input type="text" id="flagsInput" placeholder="flags" style="width: 80px; letter-spacing: 2px;">
+        </div>
+        <div id="errorMsg" style="color: #f97583; font-size: 12px; margin-bottom: 5px; min-height: 18px;"></div>
+
+        <div style="position: relative; width: 100%; height: 200px;">
+            <style>
+                #backdrop, #testText {
+                    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+                    margin: 0; padding: 15px; font-family: 'JetBrains Mono', monospace;
+                    font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word;
+                    box-sizing: border-box; border-radius: 4px;
+                }
+                #testText { background: transparent; color: transparent; caret-color: var(--text-color); z-index: 2; border: 1px solid var(--border-color); resize: none; }
+                #backdrop { background: var(--input-bg); color: var(--text-color); z-index: 1; border: 1px solid transparent; overflow-y: auto; pointer-events: none; }
+                .match-highlight { background-color: var(--match-bg, rgba(255, 204, 0, 0.35)); border-radius: 2px; }
+            </style>
+            <div id="backdrop"></div>
+            <textarea id="testText" spellcheck="false" oninput="runRegex()" onscroll="syncRegexScroll()"></textarea>
+        </div>
+        <div id="regexStat" style="font-size: 12px; opacity: 0.6; margin-top: 10px;">Matches: 0</div>
+    </div>
+    
 </div>
 
 <script type="text/javascript">
@@ -368,6 +398,48 @@
         document.getElementById("datasize_result").textContent = result.toLocaleString(undefined, {maximumFractionDigits: 4}) + " " + to;
     }
     convertDataSize();
+
+    // Regex Checker
+    const regexInput = document.getElementById('regexInput');
+    const flagsInput = document.getElementById('flagsInput');
+    const testText = document.getElementById('testText');
+    const backdrop = document.getElementById('backdrop');
+    const errorMsg = document.getElementById('errorMsg');
+    const regexStat = document.getElementById('regexStat');
+
+    function syncRegexScroll() {
+        backdrop.scrollTop = testText.scrollTop;
+    }
+
+    function runRegex() {
+        const pattern = regexInput.value;
+        const flags = flagsInput.value;
+        const text = testText.value;
+
+        if (!pattern) {
+            backdrop.innerText = text;
+            regexStat.textContent = "Matches: 0";
+            return;
+        }
+        try {
+            const re = new RegExp(pattern, flags.includes('g') ? flags : flags + 'g');
+            errorMsg.textContent = "";
+            let matchCount = 0;
+            const safeText = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            const highlighted = safeText.replace(re, (match) => {
+                matchCount++;
+                return `<span class="match-highlight">${match}</span>`;
+            });
+            backdrop.innerHTML = highlighted + (text.endsWith('\n') ? '\n' : '');
+            regexStat.textContent = `Matches: ${matchCount}`;
+        } catch (e) {
+            errorMsg.textContent = e.message;
+            backdrop.innerText = text;
+        }
+    }
+    regexInput.addEventListener('input', runRegex);
+    flagsInput.addEventListener('input', runRegex);
+
 </script>
 </body>
 </html>
