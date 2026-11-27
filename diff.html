@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,36 +41,36 @@
   </style>
 </head>
 <body>
-  <div class="header">
-    <h2 style="margin:0;font-size:1.4rem">Diff</h2>
-    <div class="theme-switch-wrapper"><span>Dark Mode</span>
-      <label class="switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></label></div>
+<div class="header">
+  <h2 style="margin:0;font-size:1.4rem">Diff</h2>
+  <div class="theme-switch-wrapper"><span>Dark Mode</span>
+    <label class="switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></label></div>
+</div>
+<div class="toolbar">
+  <select id="diffMode">
+    <option value="word">Word Mode</option><option value="char">Char Mode</option>
+    <option value="line">Line Mode</option><option value="linew">Line + Inline</option>
+  </select>
+  <label><input type="checkbox" id="ic">Ignore case</label>
+  <label><input type="checkbox" id="iw">Ignore whitespace</label>
+  <label><input type="checkbox" id="ib">Ignore blank lines</label>
+  <span class="sep"></span>
+  <button id="prev" title="Shift+F7">▲ Prev</button><button id="next" title="F7">▼ Next</button><span id="pos"></span>
+  <span class="sep"></span>
+  <button id="swap">⇄ Swap</button>
+  <button id="copyDiff">Copy diff</button><button id="dlDiff">Save .diff</button><button id="dlHtml">Export HTML</button>
+  <span id="stats"></span>
+</div>
+<div class="diff-container">
+  <div class="pane">
+    <div class="pane-header"><span>BEFORE</span><span><button data-paste="A">Paste</button><button data-clear="A">Clear</button></span></div>
+    <div class="editor-wrapper"><div id="displayA" class="display-layer"></div><textarea id="textA" spellcheck="false" placeholder="Type here / drop a file"></textarea></div>
   </div>
-  <div class="toolbar">
-    <select id="diffMode">
-      <option value="word">Word Mode</option><option value="char">Char Mode</option>
-      <option value="line">Line Mode</option><option value="linew">Line + 行内</option>
-    </select>
-    <label><input type="checkbox" id="ic">大小無視</label>
-    <label><input type="checkbox" id="iw">空白無視</label>
-    <label><input type="checkbox" id="ib">空行無視</label>
-    <span class="sep"></span>
-    <button id="prev" title="Shift+F7">▲ 前</button><button id="next" title="F7">▼ 次</button><span id="pos"></span>
-    <span class="sep"></span>
-    <button id="swap">⇄ 入替</button>
-    <button id="copyDiff">diff コピー</button><button id="dlDiff">.diff 保存</button><button id="dlHtml">HTML 書出</button>
-    <span id="stats"></span>
+  <div class="pane">
+    <div class="pane-header"><span>AFTER</span><span><button data-paste="B">Paste</button><button data-clear="B">Clear</button></span></div>
+    <div class="editor-wrapper"><div id="displayB" class="display-layer"></div><textarea id="textB" spellcheck="false" placeholder="Type here / drop a file"></textarea></div>
   </div>
-  <div class="diff-container">
-    <div class="pane">
-      <div class="pane-header"><span>BEFORE</span><span><button data-paste="A">貼付</button><button data-clear="A">クリア</button></span></div>
-      <div class="editor-wrapper"><div id="displayA" class="display-layer"></div><textarea id="textA" spellcheck="false" placeholder="ここに入力 / ファイルをドロップ"></textarea></div>
-    </div>
-    <div class="pane">
-      <div class="pane-header"><span>AFTER</span><span><button data-paste="B">貼付</button><button data-clear="B">クリア</button></span></div>
-      <div class="editor-wrapper"><div id="displayB" class="display-layer"></div><textarea id="textB" spellcheck="false" placeholder="ここに入力 / ファイルをドロップ"></textarea></div>
-    </div>
-  </div>
+</div>
   <script>
 const $=id=>document.getElementById(id);
 const textA=$('textA'),textB=$('textB'),dA=$('displayA'),dB=$('displayB'),modeSel=$('diffMode');
@@ -167,7 +167,7 @@ function render(ops,mode){
   }
   dA.append('\n');dB.append('\n'); // 末尾改行の高さ合わせ
   $('stats').innerHTML=`<span class="st-a">+${a}</span> <span class="st-r">−${r}</span> =${c}`;
-  cur=-1;$('pos').textContent=hunks.length?`0/${hunks.length}`:'差分なし';
+  cur=-1;$('pos').textContent=hunks.length?`0/${hunks.length}`:'No differences';
 }
 function lineOps(a,b){const ops=diffTokens(tok(a,'line'),tok(b,'line'));markBlank(ops);return ops}
 function compare(){
@@ -221,16 +221,15 @@ function dl(name,text,type){
 }
 const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1200)};
 $('copyDiff').onclick=async function(){
-  try{await navigator.clipboard.writeText(unified()||'(差分なし)');flash(this,'コピーしました')}catch(e){flash(this,'失敗')}
+  try{await navigator.clipboard.writeText(unified()||'(no differences)');flash(this,'Copied')}catch(e){flash(this,'Failed')}
 };
 $('dlDiff').onclick=()=>dl('changes.diff',unified(),'text/plain');
 $('dlHtml').onclick=()=>dl('diff.html',`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Diff</title><style>body{display:flex;gap:12px;font:14px/1.7 monospace}pre{flex:1;margin:0;padding:12px;border:1px solid #ccc;white-space:pre-wrap;word-break:break-word}.added{background:rgba(40,167,69,.25);color:#1e7e34}.removed{background:rgba(215,58,73,.2);color:#b21f2d;text-decoration:line-through}.ws{text-decoration:none}.ladd{background:rgba(40,167,69,.08)}.lrem{background:rgba(215,58,73,.08)}.cur{outline:none}</style></head><body><pre>${dA.innerHTML}</pre><pre>${dB.innerHTML}</pre></body></html>`,'text/html');
 
-/* ---- 入力操作 ---- */
 $('swap').onclick=()=>{[textA.value,textB.value]=[textB.value,textA.value];run()};
 document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{(b.dataset.clear==='A'?textA:textB).value='';run()});
 document.querySelectorAll('[data-paste]').forEach(b=>b.onclick=async()=>{
-  try{(b.dataset.paste==='A'?textA:textB).value=norm(await navigator.clipboard.readText());run()}catch(e){flash(b,'失敗')}
+  try{(b.dataset.paste==='A'?textA:textB).value=norm(await navigator.clipboard.readText());run()}catch(e){flash(b,'Failed')}
 });
 for(const ta of [textA,textB]){
   ta.addEventListener('dragover',e=>{e.preventDefault();ta.classList.add('drag')});
