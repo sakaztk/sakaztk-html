@@ -1,180 +1,265 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <title>Diff</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap">
-    <style>
-        :root {
-            --bg-color: #f5f5f5;
-            --container-bg: #ffffff;
-            --text-color: #333333;
-            --border-color: #cccccc;
-            --added-bg: rgba(40, 167, 69, 0.25);
-            --added-color: #1e7e34;
-            --removed-bg: rgba(215, 58, 73, 0.2);
-            --removed-color: #b21f2d;
-            --main-font: 'JetBrains Mono', monospace;
-        }
-        body.dark-mode {
-            --bg-color: #1e1e1e;
-            --container-bg: #2d2d2d;
-            --text-color: #d4d4d4;
-            --border-color: #444444;
-            --added-bg: rgba(63, 185, 80, 0.3);
-            --added-color: #85e89d;
-            --removed-bg: rgba(248, 81, 73, 0.3);
-            --removed-color: #f97583;
-        }
-        body { font-family: var(--main-font); margin: 0; padding: 20px; background: var(--bg-color); color: var(--text-color); transition: background 0.3s; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-        .theme-switch-wrapper { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: bold; }
-        .toolbar { display: flex; gap: 15px; margin-bottom: 15px; align-items: center; }
-        select { font-family: var(--main-font); padding: 5px 10px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--container-bg); color: var(--text-color); }
-        .diff-container { display: flex; height: calc(100vh - 160px); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: var(--container-bg); }
-        .pane { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; }
-        .pane:first-child { border-right: 1px solid var(--border-color); }
-        .pane-header { padding: 6px 12px; font-size: 11px; font-weight: bold; background: var(--bg-color); border-bottom: 1px solid var(--border-color); letter-spacing: 1px; }
-        .editor-wrapper { position: relative; flex: 1; overflow: hidden; }
-        textarea, .display-layer {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            margin: 0; padding: 15px; box-sizing: border-box;
-            font-family: var(--main-font); font-size: 14px; line-height: 1.7;
-            white-space: pre-wrap; word-wrap: break-word; border: none; outline: none;
-            overflow-y: scroll;
-        }
-        textarea {
-            background: transparent; color: transparent; caret-color: var(--text-color);
-            z-index: 2; resize: none;
-        }
-        .display-layer { background: var(--container-bg); color: var(--text-color); z-index: 1; pointer-events: none; }
-        .added { background-color: var(--added-bg); color: var(--added-color); border-radius: 2px; }
-        .removed { background-color: var(--removed-bg); color: var(--removed-color); text-decoration: line-through; border-radius: 2px; }
-        .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 22px; }
-        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: #2196F3; }
-        input:checked + .slider:before { transform: translateX(22px); }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diff</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap">
+  <style>
+    :root{--bg-color:#f5f5f5;--container-bg:#fff;--text-color:#333;--border-color:#ccc;--added-bg:rgba(40,167,69,.25);--added-color:#1e7e34;--removed-bg:rgba(215,58,73,.2);--removed-color:#b21f2d;--ladd:rgba(40,167,69,.08);--lrem:rgba(215,58,73,.08);--main-font:'JetBrains Mono',monospace}
+    body.dark-mode{--bg-color:#1e1e1e;--container-bg:#2d2d2d;--text-color:#d4d4d4;--border-color:#444;--added-bg:rgba(63,185,80,.3);--added-color:#85e89d;--removed-bg:rgba(248,81,73,.3);--removed-color:#f97583;--ladd:rgba(63,185,80,.1);--lrem:rgba(248,81,73,.1)}
+    body{font-family:var(--main-font);margin:0;padding:20px;background:var(--bg-color);color:var(--text-color);transition:background .3s}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .theme-switch-wrapper{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:bold}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;align-items:center;font-size:12px}
+    .toolbar label{display:flex;align-items:center;gap:4px;cursor:pointer}
+    select,button{font-family:var(--main-font);font-size:12px;padding:5px 10px;border-radius:4px;border:1px solid var(--border-color);background:var(--container-bg);color:var(--text-color)}
+    button{cursor:pointer}button:hover{border-color:#2196F3}
+    .sep{width:1px;height:20px;background:var(--border-color)}
+    #stats{font-weight:bold}.st-a{color:var(--added-color)}.st-r{color:var(--removed-color)}
+    .diff-container{display:flex;height:calc(100vh - 175px);min-height:300px;border:1px solid var(--border-color);border-radius:8px;overflow:hidden;background:var(--container-bg)}
+    .pane{flex:1;position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+    .pane:first-child{border-right:1px solid var(--border-color)}
+    .pane-header{display:flex;justify-content:space-between;align-items:center;padding:4px 12px;font-size:11px;font-weight:bold;background:var(--bg-color);border-bottom:1px solid var(--border-color);letter-spacing:1px}
+    .pane-header button{padding:2px 8px;font-size:11px;margin-left:4px}
+    .editor-wrapper{position:relative;flex:1;overflow:hidden}
+    textarea,.display-layer{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;padding:15px;box-sizing:border-box;font-family:var(--main-font);font-size:14px;line-height:1.7;white-space:pre-wrap;word-wrap:break-word;border:none;outline:none;overflow-y:scroll}
+    textarea{background:transparent;color:transparent;caret-color:var(--text-color);z-index:2;resize:none}
+    textarea.drag{outline:2px dashed #2196F3;outline-offset:-4px}
+    .display-layer{background:var(--container-bg);color:var(--text-color);z-index:1;pointer-events:none}
+    .added{background:var(--added-bg);color:var(--added-color);border-radius:2px}
+    .removed{background:var(--removed-bg);color:var(--removed-color);text-decoration:line-through;border-radius:2px}
+    .removed.ws{text-decoration:none}
+    .ladd{background:var(--ladd)}.lrem{background:var(--lrem)}
+    .cur{outline:2px solid #2196F3;outline-offset:1px}
+    .switch{position:relative;display:inline-block;width:44px;height:22px}
+    .switch input{opacity:0;width:0;height:0}
+    .slider{position:absolute;cursor:pointer;inset:0;background:#ccc;transition:.4s;border-radius:22px}
+    .slider:before{position:absolute;content:"";height:16px;width:16px;left:3px;bottom:3px;background:#fff;transition:.4s;border-radius:50%}
+    input:checked+.slider{background:#2196F3}input:checked+.slider:before{transform:translateX(22px)}
+    @media(max-width:800px){body{padding:10px}.diff-container{flex-direction:column;height:calc(100vh - 260px)}.pane:first-child{border-right:none;border-bottom:1px solid var(--border-color)}}
+  </style>
 </head>
 <body>
-
-    <div class="header">
-        <h2 style="margin:0; font-size: 1.4rem;">Diff</h2>
-        <div class="theme-switch-wrapper">
-            <span>Dark Mode</span>
-            <label class="switch">
-                <input type="checkbox" id="themeToggle">
-                <span class="slider"></span>
-            </label>
-        </div>
+  <div class="header">
+    <h2 style="margin:0;font-size:1.4rem">Diff</h2>
+    <div class="theme-switch-wrapper"><span>Dark Mode</span>
+      <label class="switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></label></div>
+  </div>
+  <div class="toolbar">
+    <select id="diffMode">
+      <option value="word">Word Mode</option><option value="char">Char Mode</option>
+      <option value="line">Line Mode</option><option value="linew">Line + 行内</option>
+    </select>
+    <label><input type="checkbox" id="ic">大小無視</label>
+    <label><input type="checkbox" id="iw">空白無視</label>
+    <label><input type="checkbox" id="ib">空行無視</label>
+    <span class="sep"></span>
+    <button id="prev" title="Shift+F7">▲ 前</button><button id="next" title="F7">▼ 次</button><span id="pos"></span>
+    <span class="sep"></span>
+    <button id="swap">⇄ 入替</button>
+    <button id="copyDiff">diff コピー</button><button id="dlDiff">.diff 保存</button><button id="dlHtml">HTML 書出</button>
+    <span id="stats"></span>
+  </div>
+  <div class="diff-container">
+    <div class="pane">
+      <div class="pane-header"><span>BEFORE</span><span><button data-paste="A">貼付</button><button data-clear="A">クリア</button></span></div>
+      <div class="editor-wrapper"><div id="displayA" class="display-layer"></div><textarea id="textA" spellcheck="false" placeholder="ここに入力 / ファイルをドロップ"></textarea></div>
     </div>
-
-    <div class="toolbar">
-        <select id="diffMode" onchange="compare()">
-            <option value="word">Word Mode</option>
-            <option value="char">Char Mode</option>
-            <option value="line">Line Mode</option>
-        </select>
+    <div class="pane">
+      <div class="pane-header"><span>AFTER</span><span><button data-paste="B">貼付</button><button data-clear="B">クリア</button></span></div>
+      <div class="editor-wrapper"><div id="displayB" class="display-layer"></div><textarea id="textB" spellcheck="false" placeholder="ここに入力 / ファイルをドロップ"></textarea></div>
     </div>
+  </div>
+  <script>
+const $=id=>document.getElementById(id);
+const textA=$('textA'),textB=$('textB'),dA=$('displayA'),dB=$('displayB'),modeSel=$('diffMode');
+const S={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const norm=s=>s.replace(/\r\n?/g,'\n');
+const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+const tok=(s,m)=>m==='char'?[...s]:m.startsWith('line')?s.split(/(?<=\n)/).filter(Boolean):seg?[...seg.segment(s)].map(x=>x.segment):s.split(/(\s+)/).filter(Boolean);
+const key=s=>{if($('ic').checked)s=s.toLowerCase();if($('iw').checked)s=s.replace(/[ \t\u3000]+/g,'');return s};
 
-    <div class="diff-container">
-        <div class="pane">
-            <div class="pane-header">BEFORE</div>
-            <div class="editor-wrapper">
-                <div id="displayA" class="display-layer"></div>
-                <textarea id="textA" spellcheck="false" oninput="compare()" onscroll="doSyncScroll(this)"></textarea>
-            </div>
-        </div>
-        <div class="pane">
-            <div class="pane-header">AFTER</div>
-            <div class="editor-wrapper">
-                <div id="displayB" class="display-layer"></div>
-                <textarea id="textB" spellcheck="false" oninput="compare()" onscroll="doSyncScroll(this)"></textarea>
-            </div>
-        </div>
-    </div>
+function myers(a,b){
+  const n=a.length,m=b.length;
+  if(!n)return Array(m).fill(2);if(!m)return Array(n).fill(1);
+  const max=n+m,off=max+1,v=new Int32Array(2*max+3),tr=[];
+  for(let d=0;d<=max;d++){
+    tr.push(v.slice(off-d-1,off+d+2));
+    for(let k=-d;k<=d;k+=2){
+      let x=(k===-d||(k!==d&&v[off+k-1]<v[off+k+1]))?v[off+k+1]:v[off+k-1]+1,y=x-k;
+      while(x<n&&y<m&&a[x]===b[y]){x++;y++}
+      v[off+k]=x;
+      if(x>=n&&y>=m)return back(tr,n,m,d);
+    }
+  }
+}
+function back(tr,n,m,D){
+  const ops=[];let x=n,y=m;
+  for(let d=D;d>=0;d--){
+    if(d===0){while(x>0&&y>0){ops.push(0);x--;y--}break}
+    const g=k=>tr[d][k+d+1],k=x-y;
+    const pk=(k===-d||(k!==d&&g(k-1)<g(k+1)))?k+1:k-1;
+    const px=g(pk),py=px-pk;
+    while(x>px&&y>py){ops.push(0);x--;y--}
+    ops.push(x===px?2:1);x=px;y=py;
+  }
+  return ops.reverse();
+}
+function diffTokens(a,b){
+  const ka=a.map(key),kb=b.map(key);
+  let s=0;while(s<a.length&&s<b.length&&ka[s]===kb[s])s++;
+  let ea=a.length,eb=b.length;
+  while(ea>s&&eb>s&&ka[ea-1]===kb[eb-1]){ea--;eb--}
+  const ids=new Map,id=t=>{let i=ids.get(t);if(i===undefined)ids.set(t,i=ids.size);return i};
+  const ops=myers(ka.slice(s,ea).map(id),kb.slice(s,eb).map(id));
+  const res=[];
+  for(let k=0;k<s;k++)res.push({t:'common',v:a[k],w:b[k]});
+  let i=s,j=s;
+  for(const c of ops){
+    if(c===0){res.push({t:'common',v:a[i],w:b[j]});i++;j++}
+    else if(c===1)res.push({t:'removed',v:a[i++]});
+    else res.push({t:'added',v:b[j++]});
+  }
+  for(let k=0;k<a.length-ea;k++)res.push({t:'common',v:a[ea+k],w:b[eb+k]});
+  return res;
+}
+function markBlank(ops){if($('ib').checked)ops.forEach(o=>{if(o.t!=='common'&&/^\s*$/.test(o.v))o.i=1})}
+function pair(ops){
+  const out=[];let R=[],A=[];
+  const flush=()=>{
+    const n=Math.min(R.length,A.length);
+    for(let k=0;k<n;k++)R[k].sub=A[k].sub=diffTokens(tok(R[k].v,'word'),tok(A[k].v,'word'));
+    out.push(...R,...A);R=[];A=[];
+  };
+  for(const o of ops){if(o.t==='common'||o.i){flush();out.push(o)}else(o.t==='removed'?R:A).push(o)}
+  flush();return out;
+}
 
-    <script>
-        const textA = document.getElementById('textA');
-        const textB = document.getElementById('textB');
-        const displayA = document.getElementById('displayA');
-        const displayB = document.getElementById('displayB');
-        const themeToggle = document.getElementById('themeToggle');
+const el=(c,t)=>{const s=document.createElement('span');s.className=c;s.textContent=t;return s};
+const ws=v=>/^\s+$/.test(v)?' ws':'';
+function node(o,side){
+  const rem=side==='A',cls=rem?'removed':'added';
+  if(o.t==='common')return document.createTextNode(rem?o.v:(o.w??o.v));
+  if(o.i)return document.createTextNode(o.v);
+  if(o.sub){
+    const w=el(rem?'lrem':'ladd','');
+    for(const s of o.sub){
+      if(s.t==='common')w.append(rem?s.v:(s.w??s.v));
+      else if(s.t===(rem?'removed':'added'))w.append(el(cls+ws(s.v),s.v));
+    }
+    return w;
+  }
+  return el(cls+ws(o.v),o.v);
+}
+let hunks=[],cur=-1;
+function render(ops,mode){
+  dA.textContent='';dB.textContent='';hunks=[];
+  let prev=false,r=0,a=0,c=0;
+  const lineMode=mode.startsWith('line');
+  for(const o of ops){
+    const ch=o.t!=='common'&&!o.i;
+    if(ch&&!prev)hunks.push({});
+    prev=ch;const h=hunks[hunks.length-1];
+    if(o.t!=='added'){const n=node(o,'A');dA.append(n);if(ch&&!h.A)h.A=n}
+    if(o.t!=='removed'){const n=node(o,'B');dB.append(n);if(ch&&!h.B)h.B=n}
+    if(lineMode||/\S/.test(o.v)){if(!ch)c++;else if(o.t==='removed')r++;else a++}
+  }
+  dA.append('\n');dB.append('\n'); // 末尾改行の高さ合わせ
+  $('stats').innerHTML=`<span class="st-a">+${a}</span> <span class="st-r">−${r}</span> =${c}`;
+  cur=-1;$('pos').textContent=hunks.length?`0/${hunks.length}`:'差分なし';
+}
+function lineOps(a,b){const ops=diffTokens(tok(a,'line'),tok(b,'line'));markBlank(ops);return ops}
+function compare(){
+  const m=modeSel.value,a=norm(textA.value),b=norm(textB.value);
+  let ops=diffTokens(tok(a,m),tok(b,m));
+  if(m.startsWith('line'))markBlank(ops);
+  if(m==='linew')ops=pair(ops);
+  render(ops,m);
+}
 
-        function doSyncScroll(source) {
-            const target = (source === textA) ? textB : textA;
-            target.scrollTop = source.scrollTop;
-            target.scrollLeft = source.scrollLeft;
-            displayA.scrollTop = textA.scrollTop;
-            displayB.scrollTop = textB.scrollTop;
-        }
+function go(d){
+  if(!hunks.length)return;
+  document.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
+  cur=(cur+d+hunks.length)%hunks.length;
+  const h=hunks[cur];[h.A,h.B].forEach(e=>e&&e.classList.add('cur'));
+  const src=h.A?textA:textB,e=h.A||h.B;
+  src.scrollTop=Math.max(0,e.offsetTop-60);doSyncScroll(src);
+  $('pos').textContent=`${cur+1}/${hunks.length}`;
+}
+$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+document.addEventListener('keydown',e=>{if(e.key==='F7'){e.preventDefault();go(e.shiftKey?-1:1)}});
 
-        function compare() {
-            const mode = document.getElementById('diffMode').value;
-            const valA = textA.value;
-            const valB = textB.value;
+function doSyncScroll(src){
+  const t=src===textA?textB:textA;
+  t.scrollTop=src.scrollTop;t.scrollLeft=src.scrollLeft;
+  dA.scrollTop=textA.scrollTop;dB.scrollTop=textB.scrollTop;
+}
+textA.onscroll=()=>doSyncScroll(textA);textB.onscroll=()=>doSyncScroll(textB);
 
-            let aArr, bArr;
-            if (mode === 'char') { aArr = [...valA]; bArr = [...valB]; }
-            else if (mode === 'line') { aArr = valA.split(/(\n)/); bArr = valB.split(/(\n)/); }
-            else { aArr = valA.split(/(\s+)/); bArr = valB.split(/(\s+)/); }
+function unified(){
+  const C=3,ops=lineOps(norm(textA.value),norm(textB.value));
+  const L=ops.map(o=>({c:(o.t==='common'||o.i)?' ':o.t==='removed'?'-':'+',s:o.v.replace(/\n$/,'')}));
+  const idx=[];L.forEach((l,i)=>{if(l.c!==' ')idx.push(i)});
+  if(!idx.length)return '';
+  const po=[],pn=[];let oo=0,nn=0;
+  L.forEach((l,i)=>{po[i]=oo;pn[i]=nn;if(l.c!=='+')oo++;if(l.c!=='-')nn++});
+  const out=['--- a/before','+++ b/after'];
+  let s=0;
+  while(s<idx.length){
+    let e=s;while(e+1<idx.length&&idx[e+1]-idx[e]<=2*C+1)e++;
+    const from=Math.max(0,idx[s]-C),to=Math.min(L.length-1,idx[e]+C),seg=L.slice(from,to+1);
+    const oc=seg.filter(l=>l.c!=='+').length,nc=seg.filter(l=>l.c!=='-').length;
+    out.push(`@@ -${oc?po[from]+1:po[from]},${oc} +${nc?pn[from]+1:pn[from]},${nc} @@`);
+    seg.forEach(l=>out.push(l.c+l.s));s=e+1;
+  }
+  return out.join('\n')+'\n';
+}
+function dl(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1200)};
+$('copyDiff').onclick=async function(){
+  try{await navigator.clipboard.writeText(unified()||'(差分なし)');flash(this,'コピーしました')}catch(e){flash(this,'失敗')}
+};
+$('dlDiff').onclick=()=>dl('changes.diff',unified(),'text/plain');
+$('dlHtml').onclick=()=>dl('diff.html',`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Diff</title><style>body{display:flex;gap:12px;font:14px/1.7 monospace}pre{flex:1;margin:0;padding:12px;border:1px solid #ccc;white-space:pre-wrap;word-break:break-word}.added{background:rgba(40,167,69,.25);color:#1e7e34}.removed{background:rgba(215,58,73,.2);color:#b21f2d;text-decoration:line-through}.ws{text-decoration:none}.ladd{background:rgba(40,167,69,.08)}.lrem{background:rgba(215,58,73,.08)}.cur{outline:none}</style></head><body><pre>${dA.innerHTML}</pre><pre>${dB.innerHTML}</pre></body></html>`,'text/html');
 
-            const diff = myDiff(aArr, bArr);
-            
-            displayA.innerHTML = '';
-            displayB.innerHTML = '';
+/* ---- 入力操作 ---- */
+$('swap').onclick=()=>{[textA.value,textB.value]=[textB.value,textA.value];run()};
+document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{(b.dataset.clear==='A'?textA:textB).value='';run()});
+document.querySelectorAll('[data-paste]').forEach(b=>b.onclick=async()=>{
+  try{(b.dataset.paste==='A'?textA:textB).value=norm(await navigator.clipboard.readText());run()}catch(e){flash(b,'失敗')}
+});
+for(const ta of [textA,textB]){
+  ta.addEventListener('dragover',e=>{e.preventDefault();ta.classList.add('drag')});
+  ta.addEventListener('dragleave',()=>ta.classList.remove('drag'));
+  ta.addEventListener('drop',e=>{
+    e.preventDefault();ta.classList.remove('drag');
+    const f=e.dataTransfer.files[0];if(f)f.text().then(t=>{ta.value=norm(t);run()});
+  });
+}
 
-            diff.forEach(part => {
-                if (part.type === 'removed') {
-                    const span = document.createElement('span');
-                    span.className = 'removed';
-                    span.textContent = part.value;
-                    displayA.appendChild(span);
-                } else if (part.type === 'added') {
-                    const span = document.createElement('span');
-                    span.className = 'added';
-                    span.textContent = part.value;
-                    displayB.appendChild(span);
-                } else {
-                    displayA.appendChild(document.createTextNode(part.value));
-                    displayB.appendChild(document.createTextNode(part.value));
-                }
-            });
-        }
+function save(){S.set('diffState',JSON.stringify({a:textA.value,b:textB.value,m:modeSel.value,ic:$('ic').checked,iw:$('iw').checked,ib:$('ib').checked}))}
+function run(){compare();save()}
+let timer;const later=()=>{clearTimeout(timer);timer=setTimeout(run,150)};
+textA.addEventListener('input',later);textB.addEventListener('input',later);
+[modeSel,$('ic'),$('iw'),$('ib')].forEach(e=>e.addEventListener('change',run));
 
-        function myDiff(oldArr, newArr) {
-            let res = [];
-            let i = 0, j = 0;
-            while (i < oldArr.length && j < newArr.length) {
-                if (oldArr[i] === newArr[j]) {
-                    res.push({ value: oldArr[i], type: 'common' });
-                    i++; j++;
-                } else if (newArr.indexOf(oldArr[i], j) === -1) {
-                    res.push({ value: oldArr[i], type: 'removed' });
-                    i++;
-                } else {
-                    res.push({ value: newArr[j], type: 'added' });
-                    j++;
-                }
-            }
-            while (i < oldArr.length) res.push({ value: oldArr[i++], type: 'removed' });
-            while (j < newArr.length) res.push({ value: newArr[j++], type: 'added' });
-            return res;
-        }
-
-        themeToggle.addEventListener('change', () => {
-            document.body.classList.toggle('dark-mode');
-            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
-        });
-
-        const savedTheme = localStorage.getItem('theme');
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-            document.body.classList.add('dark-mode');
-            themeToggle.checked = true;
-        }
-    </script>
+$('themeToggle').addEventListener('change',()=>{
+  document.body.classList.toggle('dark-mode');
+  S.set('theme',document.body.classList.contains('dark-mode')?'dark':'light');
+});
+const savedTheme=S.get('theme');
+if(savedTheme==='dark'||(!savedTheme&&window.matchMedia('(prefers-color-scheme: dark)').matches)){
+  document.body.classList.add('dark-mode');$('themeToggle').checked=true;
+}
+try{
+  const st=JSON.parse(S.get('diffState')||'null');
+  if(st){textA.value=st.a||'';textB.value=st.b||'';modeSel.value=st.m||'word';$('ic').checked=!!st.ic;$('iw').checked=!!st.iw;$('ib').checked=!!st.ib}
+}catch(e){}
+compare();
+  </script>
 </body>
 </html>
